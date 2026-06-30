@@ -1,0 +1,4 @@
+.venv
+*.sqlite
+setup/__pycache__/
+migrations
