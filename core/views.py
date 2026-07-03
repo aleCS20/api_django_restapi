@@ -1,32 +1,37 @@
 from rest_framework import viewsets
-from rest_framework.permissions import (
-    AllowAny,
-    IsAuthenticated,
-    IsAuthenticatedOrReadOnly,
-)
+from core import models, serializers, filters
+from rest_framework.decorators import action
+from django_filters.rest_framework import DjangoFilterBackend
 
-from core import models, serializers
+from rest_framework.permissions import IsAuthenticatedOrReadOnly, AllowAny, IsAuthenticated
 
-
-class ModelViewSet(viewsets.ModelViewSet):
+class BaseViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticatedOrReadOnly]
+    filter_backends = [DjangoFilterBackend]
 
-
-class TeamGroupViewSet(ModelViewSet):
+class TeamGroupViewSet(BaseViewSet):
     queryset = models.TeamGroup.objects.all()
     serializer_class = serializers.TeamGroupSerializer
+    filterset_class = filters.TeamGroupFilter
 
-
-class TeamViewSet(ModelViewSet):
+class TeamViewSet(BaseViewSet):
     queryset = models.Team.objects.all()
     serializer_class = serializers.TeamSerializer
 
-
-class PlayerViewSet(ModelViewSet):
+class PlayerViewSet(BaseViewSet):
     queryset = models.Player.objects.all()
     serializer_class = serializers.PlayerSerializer
+    filterset_class = filters.PlayerFilter
 
+    @action(detail=False, methods=["get"], url_path="canhotos")
+    def canhotos(self, request):
+        players = self.get_queryset().filter(
+            foot_preference=models.Player.FootPreference.LEFT
+        )
+        serializer = self.get_serializer(players, many=True)
+        return self.response(serializer.data)
 
-class CoachViewSet(ModelViewSet):
+class CoachViewSet(BaseViewSet):
     queryset = models.Coach.objects.all()
     serializer_class = serializers.CoachSerializer
+
